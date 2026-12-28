@@ -53,10 +53,15 @@ import {
   BatchAutopsyModal, CalcTrainerModal, LessonRecorderModal, OpeningExplorerModal,
   PatternExplorerModal, PgnStudioModal, RepertoireModal, StockfishModal
 } from '@/components/modals/LabModals';
+import {
+  GameFetcherModal, OpponentDossierModal, PracticalityModal, RepertoireAuditModal
+} from '@/components/modals/Phase2Modals';
+import { CoachHubModal, ProHubModal } from '@/components/modals/Phase3Modals';
+import { createWorkspaceBackup, installCuratedPack, parseWorkspaceBackup } from '@/engine/coachTools';
 import type {
   AutopsyScan, BatchAutopsyReport, BlindfoldMode, BoardMark, BoardMatrix,
   CalcLineInput, CalcLineResult, CastlingRights, ChessState, Color,
-  Compare3StatRow, DrawTool, ExplorerMoveStat, FsrsRating, FullScanPoint, GmStudy, HistoryItem,
+  Compare3StatRow, CuratedOpeningPack, DrawTool, ExplorerMoveStat, FsrsRating, FullScanPoint, GmStudy, HistoryItem,
   KotovCandidate, KotovGradedCandidate, LayoutMode, LessonKeyframe, Move,
   PgnGame, PgnNode, PgnSummary, PieceType, PrintBrandConfig, Repertoire,
   SquareCoord, StockfishEvalSnapshot, TreeDir, TreeExportApi, TreeLayoutResult, TreeMark, TreeNode
@@ -266,6 +271,13 @@ function ChronosStudioInner() {
   const [repertoires, setRepertoires] = useState<Repertoire[]>([]);
   const [showOpeningExplorer, setShowOpeningExplorer] = useState(false);
   const [showStockfish, setShowStockfish] = useState(false);
+  const [showRepAudit, setShowRepAudit] = useState(false);
+  const [showPracticality, setShowPracticality] = useState(false);
+  const [showDossier, setShowDossier] = useState(false);
+  const [dossierSeed, setDossierSeed] = useState<{ player: string; pgn: string }>({ player: '', pgn: '' });
+  const [showGameFetcher, setShowGameFetcher] = useState(false);
+  const [showProHub, setShowProHub] = useState(false);
+  const [showCoachHub, setShowCoachHub] = useState(false);
   const [sfWorkerUrl, setSfWorkerUrl] = useState('/stockfish/stockfish.js');
   const [sfDepth, setSfDepth] = useState(16);
   const [sfSnap, setSfSnap] = useState<StockfishEvalSnapshot>(() => createIdleStockfishSnapshot());
@@ -922,6 +934,8 @@ function ChronosStudioInner() {
         setShowPgnStudio(false); setShowCalcTrainer(false); setShowRepertoire(false);
         setShowBatchAutopsy(false); setShowPatternExplorer(false); setShowLessonRecorder(false);
         setShowOpeningExplorer(false); setShowStockfish(false);
+        setShowRepAudit(false); setShowPracticality(false); setShowDossier(false); setShowGameFetcher(false);
+        setShowProHub(false); setShowCoachHub(false);
         setShareUrlBox(''); setDrawTool('none'); setGhostPlayChain(null);
         return;
       }
@@ -968,6 +982,12 @@ function ChronosStudioInner() {
       { id: 'batch', label: 'Open Multi-Game Batch PGN Autopsy', icon: Activity, run: () => setShowBatchAutopsy(true) },
       { id: 'explorer', label: 'Open Personal Opening Explorer (W/D/L)', icon: Activity, run: () => setShowOpeningExplorer(true) },
       { id: 'sf', label: 'Open Stockfish WASM Engine Worker', icon: Cpu, run: () => setShowStockfish(true) },
+      { id: 'audit', label: 'Run Repertoire Conflict & Safety Audit', icon: ShieldAlert, run: () => setShowRepAudit(true) },
+      { id: 'pract', label: 'Open Practicality / Human-Move Scoreboard', icon: Compass, run: () => setShowPracticality(true) },
+      { id: 'dossier', label: 'Open Opponent Prep Dossier (A4 Export)', icon: Target, run: () => setShowDossier(true) },
+      { id: 'fetch', label: 'Import Chess.com / Lichess Public Games', icon: Download, run: () => setShowGameFetcher(true) },
+      { id: 'pro', label: 'Open Pro Hub (Curated Packs & Full Backups)', icon: Sparkles, run: () => setShowProHub(true) },
+      { id: 'coach', label: 'Open Coach Hub (Quiz Builder & Student Dashboard)', icon: BookOpen, run: () => setShowCoachHub(true) },
       { id: 'pattern', label: 'Open Pawn-Structure & Endgame Pattern Explorer', icon: Layers, run: () => setShowPatternExplorer(true) },
       { id: 'rec', label: 'Open Local Narrated Lesson Recorder (WebM)', icon: Video, run: () => setShowLessonRecorder(true) },
       { id: 'share', label: 'Copy $0 URL-Hash Share Link', icon: Share2, run: buildShareLink },
@@ -1358,6 +1378,84 @@ function ChronosStudioInner() {
     notify(`PLAYED ${res.san}`);
   }, [gameState, useGerman, notify]);
 
+  const handleSaveFetchedToLibrary = useCallback(async (username: string, rawPgn: string) => {
+    const chunks = splitMultiPgn(rawPgn).slice(0, 40);
+    const created: PgnSummary[] = [];
+    for (let i = 0; i < chunks.length; i++) {
+      const g = parsePgnGame(chunks[i], `imp_${Date.now().toString(36)}_${i}`);
+      const sig = classifyPattern(g.root.state);
+      const summary: PgnSummary = {
+        id: makeUid('pgn'),
+        title: `${g.headers.White ?? 'White'} vs ${g.headers.Black ?? 'Black'}`,
+        white: g.headers.White ?? 'White',
+        black: g.headers.Black ?? 'Black',
+        date: g.headers.Date ?? '—',
+        event: g.headers.Event ?? username,
+        result: g.result || '*',
+        eco: g.headers.ECO ?? '—',
+        plyCount: 0,
+        rawPgn: chunks[i],
+        structureId: sig.structureId,
+        structureLabel: sig.structureLabel,
+        endgameTag: sig.endgameTag,
+        savedAt: new Date().toISOString()
+      };
+      await idbSavePgnSummary(summary);
+      created.push(summary);
+    }
+    setPgnLibrary((prev) => [...created, ...prev]);
+    setShowOpeningExplorer(true);
+    notify(`SAVED ${created.length} GAMES TO EXPLORER LIBRARY`);
+  }, [notify]);
+
+  const handleInstallCuratedPack = useCallback(async (pack: CuratedOpeningPack) => {
+    const rep = installCuratedPack(pack);
+    await idbSaveRepertoire(rep);
+    setRepertoires((prev) => [rep, ...prev]);
+    setShowProHub(false);
+    setShowRepertoire(true);
+    notify(`INSTALLED "${pack.title.toUpperCase()}" (${rep.cards.length} DRILLS)`);
+  }, [notify]);
+
+  const handleExportWorkspaceBackup = useCallback(() => {
+    const bundle = createWorkspaceBackup({
+      brand: printBrand,
+      scans: savedScans,
+      repertoires,
+      batchReports,
+      pgnLibrary
+    });
+    const url = URL.createObjectURL(new Blob([JSON.stringify(bundle, null, 2)], { type: 'application/json' }));
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `variation-backup-${new Date().toISOString().slice(0, 10)}.json`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 4000);
+    notify('EXPORTED FULL WORKSPACE BACKUP');
+  }, [printBrand, savedScans, repertoires, batchReports, pgnLibrary, notify]);
+
+  const handleImportWorkspaceBackup = useCallback((file: File) => {
+    const reader = new FileReader();
+    reader.onload = async () => {
+      try {
+        const bundle = parseWorkspaceBackup(String(reader.result ?? ''));
+        setPrintBrand(bundle.brand);
+        for (const s of bundle.scans) await idbSaveScan(s);
+        for (const r of bundle.repertoires) await idbSaveRepertoire(r);
+        for (const b of bundle.batchReports) await idbSaveBatchReport(b);
+        for (const p of bundle.pgnLibrary) await idbSavePgnSummary(p);
+        setSavedScans((prev) => [...bundle.scans, ...prev.filter((x) => !bundle.scans.some((y) => y.id === x.id))]);
+        setRepertoires((prev) => [...bundle.repertoires, ...prev.filter((x) => !bundle.repertoires.some((y) => y.id === x.id))]);
+        setBatchReports((prev) => [...bundle.batchReports, ...prev.filter((x) => !bundle.batchReports.some((y) => y.id === x.id))]);
+        setPgnLibrary((prev) => [...bundle.pgnLibrary, ...prev.filter((x) => !bundle.pgnLibrary.some((y) => y.id === x.id))]);
+        notify(`RESTORED BACKUP (${bundle.repertoires.length} REP, ${bundle.pgnLibrary.length} PGN)`);
+      } catch (err) {
+        notify(err instanceof Error ? err.message : 'BACKUP RESTORE FAILED');
+      }
+    };
+    reader.readAsText(file);
+  }, [notify]);
+
   const downloadPrintableSheetHtml = () => {
     const html = buildStandaloneStudyHtml({
       title: studyTitle, subtitle: printSubtitle.trim(), fen: stateToFEN(gameState),
@@ -1398,6 +1496,12 @@ function ChronosStudioInner() {
           onOpenBatchAutopsy={() => setShowBatchAutopsy(true)}
           onOpenOpeningExplorer={() => setShowOpeningExplorer(true)}
           onOpenStockfish={() => setShowStockfish(true)}
+          onOpenRepAudit={() => setShowRepAudit(true)}
+          onOpenPracticality={() => setShowPracticality(true)}
+          onOpenDossier={() => setShowDossier(true)}
+          onOpenGameFetcher={() => setShowGameFetcher(true)}
+          onOpenProHub={() => setShowProHub(true)}
+          onOpenCoachHub={() => setShowCoachHub(true)}
           onOpenPatternExplorer={() => setShowPatternExplorer(true)}
           onOpenLessonRecorder={() => setShowLessonRecorder(true)}
           onOpenCmd={() => { setShowCmd(true); setCmdQuery(''); setCmdIdx(0); }}
@@ -1787,6 +1891,66 @@ function ChronosStudioInner() {
           onStop={() => sfSessionRef.current?.stop()}
           onPlayUciMove={handlePlayStockfishUci}
           onClose={() => setShowStockfish(false)}
+        />
+
+        <RepertoireAuditModal
+          open={showRepAudit}
+          repertoires={repertoires}
+          onLoadFen={(fen) => handleLoadFenSimple(fen, 'Repertoire Audit Position')}
+          onClose={() => setShowRepAudit(false)}
+        />
+
+        <PracticalityModal
+          open={showPracticality}
+          gameState={gameState}
+          useGerman={useGerman}
+          onPlayUciMove={handlePlayStockfishUci}
+          onClose={() => setShowPracticality(false)}
+        />
+
+        <OpponentDossierModal
+          key={`${dossierSeed.player}-${dossierSeed.pgn.length}`}
+          open={showDossier}
+          initialPlayer={dossierSeed.player}
+          initialPgn={dossierSeed.pgn}
+          onNotify={notify}
+          onClose={() => setShowDossier(false)}
+        />
+
+        <GameFetcherModal
+          open={showGameFetcher}
+          onSendToBatch={(label, pgn) => {
+            setShowBatchAutopsy(true);
+            handleRunBatchAutopsy(label, pgn);
+          }}
+          onSaveToLibrary={handleSaveFetchedToLibrary}
+          onSendToDossier={(username, pgn) => {
+            setDossierSeed({ player: username, pgn });
+            setShowDossier(true);
+          }}
+          onNotify={notify}
+          onClose={() => setShowGameFetcher(false)}
+        />
+
+        <ProHubModal
+          open={showProHub}
+          repertoireCount={repertoires.length}
+          scanCount={savedScans.length}
+          libraryCount={pgnLibrary.length}
+          batchCount={batchReports.length}
+          onInstallPack={handleInstallCuratedPack}
+          onExportBackup={handleExportWorkspaceBackup}
+          onImportBackupFile={handleImportWorkspaceBackup}
+          onOpenWhiteLabelPrint={() => setShowPrintSheet(true)}
+          onClose={() => setShowProHub(false)}
+        />
+
+        <CoachHubModal
+          open={showCoachHub}
+          currentFen={stateToFEN(gameState)}
+          onLoadFen={handleLoadFenSimple}
+          onNotify={notify}
+          onClose={() => setShowCoachHub(false)}
         />
 
         <PatternExplorerModal

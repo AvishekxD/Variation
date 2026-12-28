@@ -691,6 +691,152 @@ export interface StockfishEvalSnapshot {
   error: string | null;
 }
 
+export interface RepertoireConflict {
+  transpKey: string;
+  fen: string;
+  side: Color;
+  distinctMoves: string[];
+  entries: Array<{
+    repertoireId: string;
+    repertoireName: string;
+    cardId: string;
+    expectedSan: string;
+    reps: number;
+  }>;
+}
+
+export interface UnrehearsedCard {
+  repertoireId: string;
+  repertoireName: string;
+  cardId: string;
+  fen: string;
+  expectedSan: string;
+  reps: number;
+  lapses: number;
+  reason: 'never_drilled' | 'high_lapses';
+}
+
+export interface RepertoireAuditReport {
+  totalRepertoires: number;
+  totalCards: number;
+  conflicts: RepertoireConflict[];
+  safeSharedCount: number;
+  duplicateCount: number;
+  unrehearsed: UnrehearsedCard[];
+  healthScore: number;
+}
+
+export interface PracticalMoveScore {
+  sanEN: string;
+  sanDE: string;
+  uci: string;
+  scoreCP: number;
+  cpLoss: number;
+  safetyScore: number;
+  complexityScore: number;
+  burdenScore: number;
+  practicalScore: number;
+  opponentStrongReplies: number;
+  tag: 'PRACTICAL #1' | 'SOLID' | 'SHARP' | 'TRAPPY' | 'RISK';
+  isCheck: boolean;
+  isCapture: boolean;
+}
+
+export interface OpponentOpeningStat {
+  line: string;
+  eco: string;
+  games: number;
+  wins: number;
+  draws: number;
+  losses: number;
+  scorePct: number;
+}
+
+export interface OpponentDossier {
+  player: string;
+  totalGames: number;
+  whiteGames: number;
+  blackGames: number;
+  winPct: number;
+  drawPct: number;
+  lossPct: number;
+  topAsWhite: OpponentOpeningStat[];
+  topAsBlack: OpponentOpeningStat[];
+  weakestLine: { side: 'White' | 'Black'; line: string; scorePct: number; games: number } | null;
+  timeTroubleRate: number;
+  rawPgn: string;
+}
+
+export type GameFetchPlatform = 'lichess' | 'chesscom';
+
+export interface GameFetchResult {
+  platform: GameFetchPlatform;
+  username: string;
+  gameCount: number;
+  pgn: string;
+}
+
+export interface WorkspaceBackupBundle {
+  format: 'variation-backup';
+  version: 1;
+  exportedAt: string;
+  brand: PrintBrandConfig;
+  scans: AutopsyScan[];
+  repertoires: Repertoire[];
+  batchReports: BatchAutopsyReport[];
+  pgnLibrary: PgnSummary[];
+}
+
+export interface CuratedPackCardSpec {
+  fen: string;
+  side: Color;
+  expectedSan: string;
+  expectedSanDE: string;
+  promptLabel: string;
+  note: string;
+  tags: string[];
+}
+
+export interface CuratedOpeningPack {
+  id: string;
+  title: string;
+  category: 'Opening' | 'Endgame' | 'Structure';
+  side: Color;
+  level: string;
+  description: string;
+  cards: CuratedPackCardSpec[];
+}
+
+export interface QuizCheckpoint {
+  id: string;
+  title: string;
+  fen: string;
+  expectedSan: string;
+  hint: string;
+  note: string;
+  blindfold: boolean;
+}
+
+export interface LessonAssignment {
+  id: string;
+  title: string;
+  coachName: string;
+  createdAt: string;
+  checkpoints: QuizCheckpoint[];
+}
+
+export interface StudentProgressRow {
+  id: string;
+  name: string;
+  rating: string;
+  completed: number;
+  totalCheckpoints: number;
+  avgAcpl: number;
+  fsrsDueCount: number;
+  weakMotif: string;
+  lastActive: string;
+}
+
 export interface LessonKeyframe {
   id: string;
   atMs: number;

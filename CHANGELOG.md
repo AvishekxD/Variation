@@ -2,6 +2,19 @@
 
 Step-by-step release history from initial prototype (`v0.1.0`) to **Variation (Plygraph)** — a local-first solo chess mastery & decision tree studio.
 
+## [1.4.0] — 2026-12-28 — Phase 3: Pro Hub, Curated Packs & Coach Hub (Local-First)
+- **Curated Opening, Endgame & Motif Packs (`src/data/curatedPacks.ts`)**: 4 verified one-click packs (*Italian Game — Classical Core*, *Sicilian Najdorf — Survival Kit*, *Lucena & Philidor Endgame Toolkit*, *Signature Attacking Motifs*) installable directly into IndexedDB Repertoire & FSRS.
+- **Pro & Coach Engine Helpers (`src/engine/coachTools.ts`)**: Full versioned IndexedDB workspace snapshot backup/restore (`variation-backup` v1), pack installer, normalized SAN quiz grader, and sample academy dashboard data.
+- **Pro Hub & Coach Hub Modals (`src/components/modals/Phase3Modals.tsx`)**: Full backup/restore + white-label print shortcut, plus **Quiz Player** (hints, blindfold gate badge, move-guess check), **Homework Builder** (create checkpoints from live board + `.json` export), and **Student Dashboard**.
+- Expanded `LAB` dropdown to **14 local suites**.
+
+## [1.3.0] — 2026-12-28 — Phase 2: Repertoire Safety Audit, Practicality, Dossier & Online Import
+- **Repertoire Conflict & Move-Order Safety Auditor (`src/engine/repertoireAudit.ts`)**: Scans all IndexedDB repertoires for contradicting moves on the same `transpKey`, safe shared transpositions, duplicates, unrehearsed/high-lapse islands, and computes a `0–100` Health Score.
+- **Practicality / Human-Move Score (`src/engine/practicality.ts`)**: Ranks top legal moves by `Safety (52%) × Complexity (24%) × Low Theory Burden (24%)` with `PRACTICAL #1`, `SOLID`, `SHARP`, `TRAPPY`, and `RISK` badges.
+- **Opponent Prep Dossier Generator (`src/engine/opponentDossier.ts`)**: Builds White/Black opening tables, W/D/L %, Primary Target weakness, time-trouble rate, and 1-page printable A4 `.HTML` export.
+- **Chess.com & Lichess Public Game Fetcher (`src/engine/gameFetcher.ts`)**: Zero-key read-only public REST importer routing directly to Batch Autopsy, Personal Explorer, or Opponent Dossier.
+- Added **`src/components/modals/Phase2Modals.tsx`** and wired all 4 suites into `LAB`, `Cmd/Ctrl+K`, and `Escape` dismissal.
+
 ## [1.2.0] — 2026-12-28 — Phase 1: FSRS Mistake Pipeline, Personal Explorer & Stockfish Bridge
 - **Batch Autopsy → FSRS Mistake Drill Pipeline (`src/engine/batchAutopsy.ts`)**: Captures fast best moves for every turning point (`epLoss >= 0.12`) and adds one-click **`CREATE FSRS DRILL DECK (N)`** to export deduplicated mistake cards due immediately inside Repertoire & FSRS.
 - **Move-Time / Clock vs Accuracy & Tilt Diagnostics**: Computes real `timeSpentSec` from consecutive `[%clk]` timestamps per side, renders **Clock vs Accuracy Buckets** (`Fast <5s`, `Steady 5–30s`, `Deep >30s`), flags **Critical-Moment Blitzing** (`<5s` on key blunders), and adds **Session / Tilt Radar** (ACPL after Win vs Draw vs Loss).

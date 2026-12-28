@@ -3,10 +3,10 @@
 import React, { useEffect, useRef } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
-  Activity, BookOpen, Brain, Columns2, Compass, Copy, Cpu, Database, Download, Edit3, Eye,
-  FileText, Film, FlaskConical, FolderKanban, GitBranch, GitMerge, Image as ImageIcon, Layers, LayoutGrid,
-  ListChecks, PenTool, Printer, Search, Share2, ShieldAlert, SlidersHorizontal,
-  Square, SunMoon, Target, Upload, Video
+  Activity, BookOpen, Brain, CloudDownload, Columns2, Compass, Copy, Cpu, Database, Download, Edit3, Eye,
+  FileText, Film, FlaskConical, FolderKanban, GitBranch, GitMerge, GraduationCap, Image as ImageIcon, Layers, LayoutGrid,
+  ListChecks, PenTool, Printer, Search, Share2, ShieldAlert, ShieldCheck, SlidersHorizontal,
+  Sparkles, Square, SunMoon, Target, Upload, Video
 } from 'lucide-react';
 import type { LayoutMode } from '@/types/chess';
 
@@ -64,6 +64,12 @@ export interface StudioHeaderProps {
   onOpenLessonRecorder: () => void;
   onOpenOpeningExplorer: () => void;
   onOpenStockfish: () => void;
+  onOpenRepAudit: () => void;
+  onOpenPracticality: () => void;
+  onOpenDossier: () => void;
+  onOpenGameFetcher: () => void;
+  onOpenProHub: () => void;
+  onOpenCoachHub: () => void;
   onSetDepth: (d: number) => void;
   onSetBreadth: (b: number) => void;
   onSetAnimSpeed: (s: number) => void;
@@ -172,6 +178,14 @@ export function StudioHeader(p: StudioHeaderProps) {
                 <button className="ui-btn justify-start border-none" onClick={() => { p.onToggleLab(false); p.onOpenOpeningExplorer(); }}><Database className="w-3.5 h-3.5" />Personal Explorer</button>
                 <button className="ui-btn justify-start border-none" onClick={() => { p.onToggleLab(false); p.onOpenPatternExplorer(); }}><Layers className="w-3.5 h-3.5" />Pattern Explorer</button>
                 <button className="ui-btn justify-start border-none" onClick={() => { p.onToggleLab(false); p.onOpenStockfish(); }}><Cpu className="w-3.5 h-3.5" />Stockfish WASM</button>
+                <div className="my-0.5 h-px w-full" style={{ background: 'var(--panel-border)' }} />
+                <button className="ui-btn justify-start border-none" onClick={() => { p.onToggleLab(false); p.onOpenRepAudit(); }}><ShieldCheck className="w-3.5 h-3.5" />Repertoire Audit</button>
+                <button className="ui-btn justify-start border-none" onClick={() => { p.onToggleLab(false); p.onOpenPracticality(); }}><Compass className="w-3.5 h-3.5" />Practicality Score</button>
+                <button className="ui-btn justify-start border-none" onClick={() => { p.onToggleLab(false); p.onOpenDossier(); }}><Target className="w-3.5 h-3.5" />Opponent Dossier</button>
+                <button className="ui-btn justify-start border-none" onClick={() => { p.onToggleLab(false); p.onOpenGameFetcher(); }}><CloudDownload className="w-3.5 h-3.5" />Import Online Games</button>
+                <div className="my-0.5 h-px w-full" style={{ background: 'var(--panel-border)' }} />
+                <button className="ui-btn justify-start border-none" onClick={() => { p.onToggleLab(false); p.onOpenProHub(); }}><Sparkles className="w-3.5 h-3.5" />Pro Hub &amp; Packs</button>
+                <button className="ui-btn justify-start border-none" onClick={() => { p.onToggleLab(false); p.onOpenCoachHub(); }}><GraduationCap className="w-3.5 h-3.5" />Coach Hub</button>
                 <button className="ui-btn justify-start border-none" onClick={() => { p.onToggleLab(false); p.onOpenLessonRecorder(); }}><Video className="w-3.5 h-3.5" />Lesson Recorder</button>
               </motion.div>
             )}
