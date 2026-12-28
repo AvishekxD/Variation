@@ -23,7 +23,7 @@ import {
   buildClassicImageTree, buildEngineTree, buildForcedChainRoot, collectPath,
   computeMultiLaneLayout, computeTreeLayout, spliceExpandedIntoLayout, transpositionKey
 } from '@/engine/treeBuilder';
-import { aggregateBatchReport } from '@/engine/batchAutopsy';
+import { aggregateBatchReport, buildFsrsDeckFromTurningPoints } from '@/engine/batchAutopsy';
 import { evaluateCalcLine } from '@/engine/calculation';
 import { createInitialFsrsState, isCardDue, scheduleFsrs } from '@/engine/fsrs';
 import { classifyPattern } from '@/engine/patternIndex';
@@ -31,6 +31,7 @@ import {
   collectPathToNode, convertHistoryToPgnGame, extractRepertoireCardsFromPgn,
   parsePgnGame, serializePgnGame, splitMultiPgn
 } from '@/engine/pgnTree';
+import { createIdleStockfishSnapshot, StockfishSession, uciMoveToSan } from '@/engine/stockfishBridge';
 import { buildPrintableBoardSvg, buildPrintableTreeSvg, buildStandaloneStudyHtml } from '@/lib/exporters';
 import { decodeShareHash, encodeShareHash, extractArrowChains } from '@/lib/share';
 import { SoundEngine } from '@/lib/sound';
@@ -49,16 +50,16 @@ import {
   PrintSheetModal, ShareLinkModal, TheaterModal
 } from '@/components/modals/StudioModals';
 import {
-  BatchAutopsyModal, CalcTrainerModal, LessonRecorderModal,
-  PatternExplorerModal, PgnStudioModal, RepertoireModal
+  BatchAutopsyModal, CalcTrainerModal, LessonRecorderModal, OpeningExplorerModal,
+  PatternExplorerModal, PgnStudioModal, RepertoireModal, StockfishModal
 } from '@/components/modals/LabModals';
 import type {
   AutopsyScan, BatchAutopsyReport, BlindfoldMode, BoardMark, BoardMatrix,
   CalcLineInput, CalcLineResult, CastlingRights, ChessState, Color,
-  Compare3StatRow, DrawTool, FsrsRating, FullScanPoint, GmStudy, HistoryItem,
+  Compare3StatRow, DrawTool, ExplorerMoveStat, FsrsRating, FullScanPoint, GmStudy, HistoryItem,
   KotovCandidate, KotovGradedCandidate, LayoutMode, LessonKeyframe, Move,
   PgnGame, PgnNode, PgnSummary, PieceType, PrintBrandConfig, Repertoire,
-  SquareCoord, TreeDir, TreeExportApi, TreeLayoutResult, TreeMark, TreeNode
+  SquareCoord, StockfishEvalSnapshot, TreeDir, TreeExportApi, TreeLayoutResult, TreeMark, TreeNode
 } from '@/types/chess';
 
 let uidSeq = 1;
@@ -263,6 +264,19 @@ function ChronosStudioInner() {
 
   const [showRepertoire, setShowRepertoire] = useState(false);
   const [repertoires, setRepertoires] = useState<Repertoire[]>([]);
+  const [showOpeningExplorer, setShowOpeningExplorer] = useState(false);
+  const [showStockfish, setShowStockfish] = useState(false);
+  const [sfWorkerUrl, setSfWorkerUrl] = useState('/stockfish/stockfish.js');
+  const [sfDepth, setSfDepth] = useState(16);
+  const [sfSnap, setSfSnap] = useState<StockfishEvalSnapshot>(() => createIdleStockfishSnapshot());
+  const sfSessionRef = useRef<StockfishSession | null>(null);
+
+  useEffect(() => {
+    return () => {
+      sfSessionRef.current?.dispose();
+      sfSessionRef.current = null;
+    };
+  }, []);
 
   const [showBatchAutopsy, setShowBatchAutopsy] = useState(false);
   const [batchReports, setBatchReports] = useState<BatchAutopsyReport[]>([]);
@@ -907,6 +921,7 @@ function ChronosStudioInner() {
         setShowExport(false); setShowSettings(false); setShowLab(false); setShowPrintSheet(false);
         setShowPgnStudio(false); setShowCalcTrainer(false); setShowRepertoire(false);
         setShowBatchAutopsy(false); setShowPatternExplorer(false); setShowLessonRecorder(false);
+        setShowOpeningExplorer(false); setShowStockfish(false);
         setShareUrlBox(''); setDrawTool('none'); setGhostPlayChain(null);
         return;
       }
@@ -951,6 +966,8 @@ function ChronosStudioInner() {
       { id: 'calc', label: 'Open Calculation & Blindfold Trainer', icon: Brain, run: () => setShowCalcTrainer(true) },
       { id: 'rep', label: 'Open Repertoire Builder & FSRS Drills', icon: FolderKanban, run: () => setShowRepertoire(true) },
       { id: 'batch', label: 'Open Multi-Game Batch PGN Autopsy', icon: Activity, run: () => setShowBatchAutopsy(true) },
+      { id: 'explorer', label: 'Open Personal Opening Explorer (W/D/L)', icon: Activity, run: () => setShowOpeningExplorer(true) },
+      { id: 'sf', label: 'Open Stockfish WASM Engine Worker', icon: Cpu, run: () => setShowStockfish(true) },
       { id: 'pattern', label: 'Open Pawn-Structure & Endgame Pattern Explorer', icon: Layers, run: () => setShowPatternExplorer(true) },
       { id: 'rec', label: 'Open Local Narrated Lesson Recorder (WebM)', icon: Video, run: () => setShowLessonRecorder(true) },
       { id: 'share', label: 'Copy $0 URL-Hash Share Link', icon: Share2, run: buildShareLink },
@@ -1230,6 +1247,117 @@ function ChronosStudioInner() {
     notify(`JUMPED TO KEYFRAME PLY ${kf.ply}`);
   }, [notify]);
 
+  const handleCreateFsrsFromBatch = useCallback(async (report: BatchAutopsyReport) => {
+    const { repertoire, addedCount } = buildFsrsDeckFromTurningPoints(report);
+    if (addedCount === 0) {
+      notify('NO DRILLABLE TURNING POINTS IN THIS REPORT');
+      return;
+    }
+    await idbSaveRepertoire(repertoire);
+    setRepertoires((prev) => [repertoire, ...prev]);
+    setShowBatchAutopsy(false);
+    setShowRepertoire(true);
+    notify(`CREATED ${addedCount} FSRS MISTAKE DRILLS`);
+  }, [notify]);
+
+  const handleSeedSampleExplorer = useCallback(async () => {
+    const samples = [
+      `[Event "Sample Blitz 1"]\n[White "You"]\n[Black "Opponent A"]\n[Date "2026.12.20"]\n[Result "1-0"]\n\n1. e4 e5 2. Nf3 Nc6 3. Bc4 Nf6 4. Ng5 d5 5. exd5 Na5 6. Bb5+ c6 7. dxc6 bxc6 8. Be2 h6 9. Nf3 e4 10. Ne5 1-0`,
+      `[Event "Sample Rapid 2"]\n[White "You"]\n[Black "Opponent B"]\n[Date "2026.12.22"]\n[Result "1/2-1/2"]\n\n1. e4 c5 2. Nf3 d6 3. d4 cxd4 4. Nxd4 Nf6 5. Nc3 a6 6. Be2 e5 7. Nb3 Be7 8. O-O O-O 1/2-1/2`,
+      `[Event "Sample Classical 3"]\n[White "Opponent C"]\n[Black "You"]\n[Date "2026.12.25"]\n[Result "0-1"]\n\n1. d4 d5 2. c4 e6 3. Nc3 Nf6 4. Bg5 Be7 5. e3 O-O 6. Nf3 Nbd7 7. Rc1 c6 8. Bd3 dxc4 9. Bxc4 Nd5 0-1`
+    ];
+    const created: PgnSummary[] = [];
+    for (let i = 0; i < samples.length; i++) {
+      const g = parsePgnGame(samples[i], `seed_${i}`);
+      const sig = classifyPattern(g.root.state);
+      const summary: PgnSummary = {
+        id: makeUid('pgn'),
+        title: `${g.headers.White ?? 'White'} vs ${g.headers.Black ?? 'Black'}`,
+        white: g.headers.White ?? 'White',
+        black: g.headers.Black ?? 'Black',
+        date: g.headers.Date ?? '—',
+        event: g.headers.Event ?? 'Sample',
+        result: g.result || '*',
+        eco: g.headers.ECO ?? '—',
+        plyCount: 16,
+        rawPgn: samples[i],
+        structureId: sig.structureId,
+        structureLabel: sig.structureLabel,
+        endgameTag: sig.endgameTag,
+        savedAt: new Date().toISOString()
+      };
+      await idbSavePgnSummary(summary);
+      created.push(summary);
+    }
+    setPgnLibrary((prev) => [...created, ...prev]);
+    notify('SEEDED 3 SAMPLE GAMES INTO LIBRARY');
+  }, [notify]);
+
+  const handleAddExplorerMoveToRep = useCallback(async (fen: string, mv: ExplorerMoveStat) => {
+    const st = parseFEN(fen);
+    const nowIso = new Date().toISOString();
+    const target = repertoires[0];
+    const card = {
+      id: makeUid('card'),
+      repertoireId: target?.id ?? makeUid('rep'),
+      side: st.turn,
+      fen,
+      transpKey: transpositionKey(st),
+      promptLine: [`From Explorer (${mv.games} games, ${mv.scorePct}% score)`],
+      expectedSan: mv.sanEN,
+      expectedSanDE: mv.sanDE,
+      note: `Personal Explorer move (${mv.wins}W/${mv.draws}D/${mv.losses}L)`,
+      tags: ['EXPLORER'],
+      fsrs: createInitialFsrsState(nowIso)
+    };
+    const updated: Repertoire = target
+      ? { ...target, updatedAt: nowIso, cards: [card, ...target.cards] }
+      : {
+          id: card.repertoireId,
+          name: 'Personal Explorer Lines',
+          side: st.turn,
+          description: 'Moves saved from your Personal Opening Explorer.',
+          createdAt: nowIso,
+          updatedAt: nowIso,
+          cards: [card]
+        };
+    await idbSaveRepertoire(updated);
+    setRepertoires((prev) => (target ? prev.map((r) => (r.id === updated.id ? updated : r)) : [updated, ...prev]));
+    notify(`ADDED ${mv.sanEN} TO ${updated.name.toUpperCase()}`);
+  }, [repertoires, notify]);
+
+  const handleRunStockfish = useCallback(() => {
+    const fen = stateToFEN(gameState);
+    if (sfSessionRef.current) {
+      sfSessionRef.current.dispose();
+    }
+    const sess = new StockfishSession((snap) => setSfSnap(snap), sfWorkerUrl.trim() || '/stockfish/stockfish.js');
+    sfSessionRef.current = sess;
+    sess.analyze(fen, sfDepth);
+  }, [gameState, sfWorkerUrl, sfDepth]);
+
+  const handlePlayStockfishUci = useCallback((uci: string) => {
+    const res = uciMoveToSan(gameState, uci, useGerman);
+    if (!res.nextState) { notify('ILLEGAL ENGINE MOVE'); return; }
+    const mv = generateLegalMoves(gameState).find((m) => {
+      const next = applyMove(gameState, m);
+      return formatMoveNotation(gameState, m, next, useGerman) === res.san;
+    });
+    if (!mv) return;
+    const histItem: HistoryItem = {
+      prevState: cloneState(gameState),
+      state: res.nextState,
+      move: mv,
+      sanEN: formatMoveNotation(gameState, mv, res.nextState, false),
+      sanDE: formatMoveNotation(gameState, mv, res.nextState, true)
+    };
+    setGameState(res.nextState);
+    setHistory((prev) => [...prev, histItem]);
+    setUseImageTree(false);
+    setWaveKey((k) => k + 1);
+    notify(`PLAYED ${res.san}`);
+  }, [gameState, useGerman, notify]);
+
   const downloadPrintableSheetHtml = () => {
     const html = buildStandaloneStudyHtml({
       title: studyTitle, subtitle: printSubtitle.trim(), fen: stateToFEN(gameState),
@@ -1268,6 +1396,8 @@ function ChronosStudioInner() {
           onOpenCalcTrainer={() => setShowCalcTrainer(true)}
           onOpenRepertoire={() => setShowRepertoire(true)}
           onOpenBatchAutopsy={() => setShowBatchAutopsy(true)}
+          onOpenOpeningExplorer={() => setShowOpeningExplorer(true)}
+          onOpenStockfish={() => setShowStockfish(true)}
           onOpenPatternExplorer={() => setShowPatternExplorer(true)}
           onOpenLessonRecorder={() => setShowLessonRecorder(true)}
           onOpenCmd={() => { setShowCmd(true); setCmdQuery(''); setCmdIdx(0); }}
@@ -1617,6 +1747,7 @@ function ChronosStudioInner() {
         <BatchAutopsyModal
           open={showBatchAutopsy} reports={batchReports} activeReport={activeBatchReport} scanning={batchScanning}
           onRunBatch={handleRunBatchAutopsy}
+          onCreateFsrsDeck={handleCreateFsrsFromBatch}
           onSelectReport={setActiveBatchReport}
           onDeleteReport={async (id) => {
             await idbDeleteBatchReport(id);
@@ -1632,6 +1763,30 @@ function ChronosStudioInner() {
           }}
           onStartGm={(gm) => { startGmStudy(gm); setShowBatchAutopsy(false); }}
           onClose={() => setShowBatchAutopsy(false)}
+        />
+
+        <OpeningExplorerModal
+          open={showOpeningExplorer}
+          currentFen={stateToFEN(gameState)}
+          useGerman={useGerman}
+          pgnLibrary={pgnLibrary}
+          onLoadFen={(fen) => handleLoadFenSimple(fen, 'Personal Explorer Position')}
+          onAddMoveToRepertoire={handleAddExplorerMoveToRep}
+          onSeedSampleLibrary={handleSeedSampleExplorer}
+          onClose={() => setShowOpeningExplorer(false)}
+        />
+
+        <StockfishModal
+          open={showStockfish}
+          snapshot={sfSnap}
+          workerUrl={sfWorkerUrl}
+          targetDepth={sfDepth}
+          onChangeWorkerUrl={setSfWorkerUrl}
+          onChangeDepth={setSfDepth}
+          onAnalyze={handleRunStockfish}
+          onStop={() => sfSessionRef.current?.stop()}
+          onPlayUciMove={handlePlayStockfishUci}
+          onClose={() => setShowStockfish(false)}
         />
 
         <PatternExplorerModal

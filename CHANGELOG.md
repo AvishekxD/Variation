@@ -1,6 +1,24 @@
-# Changelog — CHRONOS TREE
+# Changelog — Variation (Plygraph)
 
-Step-by-step release history from initial prototype (`v0.1.0`) to production modular Next.js 15 + TypeScript + Framer Motion architecture (`v1.0.0`).
+Step-by-step release history from initial prototype (`v0.1.0`) to **Variation (Plygraph)** — a local-first solo chess mastery & decision tree studio.
+
+## [1.2.0] — 2026-12-28 — Phase 1: FSRS Mistake Pipeline, Personal Explorer & Stockfish Bridge
+- **Batch Autopsy → FSRS Mistake Drill Pipeline (`src/engine/batchAutopsy.ts`)**: Captures fast best moves for every turning point (`epLoss >= 0.12`) and adds one-click **`CREATE FSRS DRILL DECK (N)`** to export deduplicated mistake cards due immediately inside Repertoire & FSRS.
+- **Move-Time / Clock vs Accuracy & Tilt Diagnostics**: Computes real `timeSpentSec` from consecutive `[%clk]` timestamps per side, renders **Clock vs Accuracy Buckets** (`Fast <5s`, `Steady 5–30s`, `Deep >30s`), flags **Critical-Moment Blitzing** (`<5s` on key blunders), and adds **Session / Tilt Radar** (ACPL after Win vs Draw vs Loss).
+- **Personal Opening Explorer (`src/engine/openingExplorer.ts`)**: Aggregates your IndexedDB `pgn_library` (or ad-hoc pasted PGNs) by normalized FEN for instant O(1) per-move W/D/L bars, score %, avg move time, step-into tree navigation, sample 3-game seeder, and one-click `+ REP` export.
+- **Optional Stockfish WASM Engine Worker (`src/engine/stockfishBridge.ts`)**: Pure DOM-free UCI parser (`info multipv/depth/score cp|mate/pv`, `bestmove`), `uciMoveToSan()`, and lazy Web Worker controller with Multi-PV 3 output, custom worker URL, `PLAY` best move button, and graceful `UNAVAILABLE` fallback to built-in Alpha-Beta when `/stockfish/stockfish.js` is absent.
+- Expanded `LAB` dropdown to **8 local suites** and added `Cmd/Ctrl+K` entries and `Escape` dismissal.
+
+## [1.1.0] — 2026-12-28 — Variation Landing Page, Artworks & Green Day Mode
+- Rebranded studio as **Variation** (`PLYGRAPH · SOLO MASTERY STUDIO`) and moved the studio to `/studio`.
+- Built editorial landing page (`/`) with **Framer Motion** scroll progress, Hero parallax, real vector Staunton **`PieceSvg`** studio preview with animated comet laser and interactive node hover, **6 interactive Lab bento cards**, **Elo & Legends** portrait cards (`tal.png`, `carlsen.png`, `fischer.png`), **GM Execution Theater** chiaroscuro oil paintings (`opera-game.jpg`, burning `lucena-bridge.jpg`, `philidor-legacy.jpg`), Pricing roadmap + matrix + FAQ, and 4-column footer (no GitHub links).
+- Added **pure white `#FFFFFF` Day Mode** with forest/emerald green detailing (`#047857` / `#065F46`) and selective dotted section backgrounds (Hero, Elo & Legends, Closing CTA).
+- Added custom thin themed scrollbars, tighter split layout gaps with small centered orange vertical resize handle, and light-mode contrast polish.
+
+## [1.0.1] — 2026-12-27 — 6 Zero-Dependency Lab Suites & 12-Bug Deep Audit
+- Added **PGN Tree Studio** (`src/engine/pgnTree.ts`), **Calculation & Blindfold Trainer** (`src/engine/calculation.ts`), **Repertoire & FSRS** (`src/engine/fsrs.ts`), **Batch PGN Autopsy** (`src/engine/batchAutopsy.ts`), **Pattern Explorer** (`src/engine/patternIndex.ts`), and **Local Narrated Lesson Recorder** (WebM + keyframes).
+- Bumped IndexedDB to `v2` (`scans`, `repertoires`, `batch_reports`, `pgn_library`).
+- Fixed W/D/L rounding (`roundToSum` largest-remainder method), cleared all ESLint warnings, and resolved 12 bugs across PGN parsing, calculation grading, batch autopsy, Maróczy detection, repertoire drills, and state resets.
 
 ## [1.0.0] — 2026-12-26 — Production Modular Architecture & Deep Bug Audit Fixes
 - Split monolith into **34 strict TypeScript files** across `src/{app,types,config,data,engine,lib,components}` with zero placeholders.

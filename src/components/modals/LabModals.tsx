@@ -3,7 +3,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
-  Activity, BookOpen, Brain, CircleDot, Download, FileText, FolderKanban,
+  Activity, BookOpen, Brain, CircleDot, Cpu, Database, Download, FileText, FolderKanban,
   Layers, Link2, Pause, Play, Plus, RotateCcw, Square, Trash2, Upload, Video, X
 } from 'lucide-react';
 import { getGmStudyForMotif } from '@/data/gmTheater';
@@ -13,6 +13,11 @@ import {
   previewFsrsIntervals,
   buildCrossRepertoireTranspositions
 } from '@/engine/fsrs';
+import {
+  buildExplorerIndexFromLibrary,
+  buildPersonalExplorerIndex,
+  queryPersonalExplorer
+} from '@/engine/openingExplorer';
 import { formatClock, formatNag, countPgnNodes } from '@/engine/pgnTree';
 import { getAllStructureOptions, getGmPatternIndex } from '@/engine/patternIndex';
 import type {
@@ -22,6 +27,7 @@ import type {
   CalcLineInput,
   CalcLineResult,
   Color,
+  ExplorerMoveStat,
   FsrsRating,
   GmStudy,
   LessonKeyframe,
@@ -32,6 +38,7 @@ import type {
   PgnSummary,
   Repertoire,
   RepertoireCard,
+  StockfishEvalSnapshot,
   TreeMark
 } from '@/types/chess';
 
@@ -655,6 +662,7 @@ export function BatchAutopsyModal(p: {
   activeReport: BatchAutopsyReport | null;
   scanning: boolean;
   onRunBatch: (label: string, rawMultiPgn: string) => void;
+  onCreateFsrsDeck: (report: BatchAutopsyReport) => void;
   onSelectReport: (r: BatchAutopsyReport) => void;
   onDeleteReport: (id: string) => void;
   onLoadGamePgn: (pgn: string) => void;
@@ -716,7 +724,15 @@ export function BatchAutopsyModal(p: {
                     <div className="rounded-xl border p-2.5" style={{ borderColor: 'var(--panel-border)', background: 'var(--btn-bg)' }}><div className="opacity-55 text-[8.5px]">OPEN / MID / END</div><div className="text-[13px] font-bold">{p.activeReport.phaseTotals.opening} / {p.activeReport.phaseTotals.middlegame} / {p.activeReport.phaseTotals.endgame}</div></div>
                   </div>
                   {motifRows.length > 0 && (
-                    <div className="flex flex-wrap gap-1.5">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      {(p.activeReport.turningPoints?.length ?? 0) > 0 && (
+                        <button
+                          onClick={() => p.activeReport && p.onCreateFsrsDeck(p.activeReport)}
+                          className="ui-btn active-green font-mono-num"
+                        >
+                          <FolderKanban className="w-3 h-3" />CREATE FSRS DRILL DECK ({p.activeReport.turningPoints?.length ?? 0})
+                        </button>
+                      )}
                       {motifRows.map(([motif, cnt]) => {
                         const fix = getGmStudyForMotif(motif);
                         return (
@@ -725,6 +741,81 @@ export function BatchAutopsyModal(p: {
                           </button>
                         );
                       })}
+                    </div>
+                  )}
+
+                  {/* Phase 1: Clock vs Eval Buckets + Tilt Diagnostics */}
+                  {((p.activeReport.clockBuckets?.some((b) => b.moves > 0)) || p.activeReport.tilt) && (
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 font-mono-num text-[9.5px]">
+                      {p.activeReport.clockBuckets && p.activeReport.clockBuckets.some((b) => b.moves > 0) && (
+                        <div className="rounded-xl border p-2.5" style={{ borderColor: 'var(--panel-border)', background: 'var(--btn-bg)' }}>
+                          <div className="text-[8.5px] font-bold uppercase opacity-65 mb-1.5">CLOCK VS ACCURACY BUCKETS</div>
+                          <div className="flex flex-col gap-1">
+                            {p.activeReport.clockBuckets.map((b) => (
+                              <div key={b.id} className="grid grid-cols-[95px_1fr_72px] items-center gap-2">
+                                <span className="font-semibold">{b.label}</span>
+                                <div className="h-2 rounded-full overflow-hidden" style={{ background: 'var(--panel-border)' }}>
+                                  <div
+                                    className="h-full rounded-full"
+                                    style={{
+                                      width: `${Math.min(100, b.blunderRate)}%`,
+                                      background: b.id === 'fast' ? 'var(--diff-yours)' : b.id === 'normal' ? 'var(--accent)' : 'var(--diff-best)'
+                                    }}
+                                  />
+                                </div>
+                                <span className="text-right opacity-80">{b.moves}m · {b.avgCpLoss}cp</span>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+                      {p.activeReport.tilt && (
+                        <div
+                          className="rounded-xl border p-2.5 flex flex-col justify-between"
+                          style={{
+                            borderColor: p.activeReport.tilt.flagged ? 'var(--diff-yours)' : 'var(--panel-border)',
+                            background: p.activeReport.tilt.flagged ? 'var(--diff-yours-soft)' : 'var(--btn-bg)'
+                          }}
+                        >
+                          <div className="flex items-center justify-between">
+                            <span className="text-[8.5px] font-bold uppercase opacity-75">SESSION / TILT RADAR</span>
+                            <span className="font-bold" style={{ color: p.activeReport.tilt.flagged ? 'var(--diff-yours)' : 'var(--diff-best)' }}>
+                              {p.activeReport.tilt.flagged ? `TILT +${p.activeReport.tilt.tiltSpikeCp} CP` : 'STABLE'}
+                            </span>
+                          </div>
+                          <div className="grid grid-cols-3 gap-1.5 mt-1.5 text-center">
+                            <div className="rounded border py-1" style={{ borderColor: 'var(--panel-border)' }}>
+                              <div className="text-[7.5px] opacity-60">AFTER WIN</div>
+                              <div className="font-bold">{p.activeReport.tilt.afterWinAcpl ?? '—'}</div>
+                            </div>
+                            <div className="rounded border py-1" style={{ borderColor: 'var(--panel-border)' }}>
+                              <div className="text-[7.5px] opacity-60">AFTER DRAW</div>
+                              <div className="font-bold">{p.activeReport.tilt.afterDrawAcpl ?? '—'}</div>
+                            </div>
+                            <div className="rounded border py-1" style={{ borderColor: 'var(--panel-border)' }}>
+                              <div className="text-[7.5px] opacity-60">AFTER LOSS</div>
+                              <div className="font-bold" style={{ color: p.activeReport.tilt.flagged ? 'var(--diff-yours)' : undefined }}>
+                                {p.activeReport.tilt.afterLossAcpl ?? '—'}
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  )}
+
+                  {p.activeReport.criticalBlitz && p.activeReport.criticalBlitz.length > 0 && (
+                    <div className="rounded-xl border p-2.5 font-mono-num text-[9.5px]" style={{ borderColor: 'var(--diff-yours)', background: 'var(--diff-yours-soft)' }}>
+                      <div className="text-[8.5px] font-bold uppercase mb-1" style={{ color: 'var(--diff-yours)' }}>
+                        CRITICAL-MOMENT BLITZING (&lt;5s ON KEY MOVES)
+                      </div>
+                      <div className="flex flex-wrap gap-1.5">
+                        {p.activeReport.criticalBlitz.map((cb, idx) => (
+                          <span key={idx} className="rounded border px-2 py-0.5" style={{ borderColor: 'var(--panel-border)', background: 'var(--panel-bg)' }}>
+                            {cb.gameTitle} p{cb.ply}: <strong>{cb.san}</strong> ({cb.timeSpentSec}s) → best <strong>{cb.bestSan}</strong> (−{cb.cpLoss}cp)
+                          </span>
+                        ))}
+                      </div>
                     </div>
                   )}
                   <div className="flex flex-col gap-1">
@@ -1029,6 +1120,215 @@ export function LessonRecorderModal(p: {
                   <button onClick={() => setKeyframes((prev) => prev.filter((x) => x.id !== kf.id))} className="ui-btn p-1" aria-label="Delete keyframe"><Trash2 className="w-3 h-3" style={{ color: 'var(--diff-yours)' }} /></button>
                 </div>
               ))}
+            </div>
+          </motion.div>
+        </motion.div>
+      )}
+    </AnimatePresence>
+  );
+}
+
+export function OpeningExplorerModal(p: {
+  open: boolean;
+  currentFen: string;
+  useGerman: boolean;
+  pgnLibrary: PgnSummary[];
+  onLoadFen: (fen: string) => void;
+  onAddMoveToRepertoire: (fen: string, mv: ExplorerMoveStat) => void;
+  onSeedSampleLibrary: () => void;
+  onClose: () => void;
+}) {
+  const [cursorFen, setCursorFen] = useState(p.currentFen);
+  const [historyFens, setHistoryFens] = useState<string[]>([]);
+  const [customPgn, setCustomPgn] = useState('');
+
+  useEffect(() => {
+    if (p.open) {
+      setCursorFen(p.currentFen);
+      setHistoryFens([]);
+    }
+  }, [p.open, p.currentFen]);
+
+  const index = useMemo(() => {
+    if (customPgn.trim()) return buildPersonalExplorerIndex([customPgn]);
+    return buildExplorerIndexFromLibrary(p.pgnLibrary);
+  }, [p.pgnLibrary, customPgn]);
+
+  const stats = useMemo(() => queryPersonalExplorer(index, cursorFen), [index, cursorFen]);
+  const startStats = useMemo(
+    () => queryPersonalExplorer(index, 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1'),
+    [index]
+  );
+
+  const stepInto = (mv: ExplorerMoveStat) => {
+    setHistoryFens((prev) => [...prev, cursorFen]);
+    setCursorFen(mv.nextFen);
+  };
+
+  const stepBack = () => {
+    setHistoryFens((prev) => {
+      if (!prev.length) return prev;
+      setCursorFen(prev[prev.length - 1]);
+      return prev.slice(0, -1);
+    });
+  };
+
+  return (
+    <AnimatePresence>
+      {p.open && (
+        <motion.div role="dialog" aria-modal="true" aria-label="Personal Opening Explorer" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 p-4 backdrop-blur-sm" onClick={p.onClose}>
+          <motion.div initial={{ scale: 0.96, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.97, opacity: 0 }} className="surface-card flex max-h-[86vh] w-full max-w-4xl flex-col gap-3 overflow-hidden rounded-2xl p-4 shadow-2xl" onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-center justify-between border-b pb-2.5" style={{ borderColor: 'var(--panel-border)' }}>
+              <div>
+                <div className="font-mono-num text-[8.5px] font-bold uppercase tracking-[0.2em]" style={{ color: 'var(--compare-b)' }}>
+                  PERSONAL W/D/L STATS · INDEXEDDB PGN LIBRARY · O(1) TREE LOOKUP
+                </div>
+                <h2 className="font-editorial italic text-[22px] leading-tight">Personal Opening Explorer</h2>
+              </div>
+              <button onClick={p.onClose} className="ui-btn p-1.5" aria-label="Close"><X className="w-4 h-4" /></button>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-1.5 font-mono-num text-[9.5px]">
+              <button onClick={() => { setHistoryFens([]); setCursorFen('rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1'); }} className="ui-btn active-blue">START POS ({startStats.totalGames})</button>
+              <button onClick={() => { setHistoryFens([]); setCursorFen(p.currentFen); }} className="ui-btn">LIVE BOARD</button>
+              <button onClick={stepBack} disabled={!historyFens.length} className="ui-btn">← BACK</button>
+              <button onClick={() => { p.onLoadFen(cursorFen); p.onClose(); }} className="ui-btn active-gold">LOAD ON BOARD</button>
+              {p.pgnLibrary.length === 0 && (
+                <button onClick={p.onSeedSampleLibrary} className="ui-btn active-green"><Database className="w-3 h-3" />SEED SAMPLE 3 GAMES</button>
+              )}
+            </div>
+
+            <textarea
+              rows={2}
+              value={customPgn}
+              onChange={(e) => setCustomPgn(e.target.value)}
+              placeholder={`Optional: paste multi-game PGN to explore ad-hoc (leave blank to query your ${p.pgnLibrary.length} saved library games)…`}
+              className="w-full rounded-xl border bg-transparent p-2 font-mono-num text-[9.5px] outline-none"
+              style={{ borderColor: 'var(--panel-border)' }}
+            />
+
+            <div className="rounded-xl border px-3 py-2 font-mono-num text-[9.5px] flex flex-wrap items-center justify-between gap-2" style={{ borderColor: 'var(--panel-border)', background: 'var(--btn-bg)' }}>
+              <span className="truncate max-w-[60%] opacity-75">{cursorFen}</span>
+              <span>
+                <strong>{stats.totalGames}</strong> games ·{' '}
+                <span style={{ color: 'var(--diff-best)' }}>W {stats.wins}</span> · D {stats.draws} ·{' '}
+                <span style={{ color: 'var(--diff-yours)' }}>L {stats.losses}</span>
+              </span>
+            </div>
+
+            <div className="flex flex-col gap-1.5 overflow-y-auto flex-1 pr-1">
+              {stats.moves.length === 0 ? (
+                <div className="py-10 text-center font-mono-num text-[10.5px] opacity-65">
+                  No games in your {customPgn.trim() ? 'pasted PGN' : 'IndexedDB library'} reach this exact FEN yet.
+                  <br />Try <strong>START POS</strong> or <strong>SEED SAMPLE 3 GAMES</strong>.
+                </div>
+              ) : (
+                stats.moves.map((mv) => {
+                  const wPct = Math.round((mv.wins / Math.max(1, mv.games)) * 100);
+                  const dPct = Math.round((mv.draws / Math.max(1, mv.games)) * 100);
+                  const lPct = Math.max(0, 100 - wPct - dPct);
+                  return (
+                    <div key={mv.sanEN} className="grid grid-cols-[74px_60px_1fr_58px_68px_auto] items-center gap-2 rounded-xl border px-3 py-2 font-mono-num text-[10px]" style={{ borderColor: 'var(--panel-border)', background: 'var(--btn-bg)' }}>
+                      <button onClick={() => stepInto(mv)} className="text-left font-bold hover:underline cursor-pointer" style={{ color: 'var(--accent)' }}>
+                        {p.useGerman ? mv.sanDE : mv.sanEN}
+                      </button>
+                      <span className="opacity-75">{mv.games}×</span>
+                      <div className="flex h-2.5 w-full overflow-hidden rounded-full border" style={{ borderColor: 'var(--panel-border)' }} title={`W ${wPct}% · D ${dPct}% · L ${lPct}%`}>
+                        <div style={{ width: `${wPct}%`, background: 'var(--diff-best)' }} />
+                        <div style={{ width: `${dPct}%`, background: '#94A3B8' }} />
+                        <div style={{ width: `${lPct}%`, background: 'var(--diff-yours)' }} />
+                      </div>
+                      <span className="text-right font-bold">{mv.scorePct}%</span>
+                      <span className="text-right text-[9px] opacity-65">{mv.avgTimeSec !== null ? `${mv.avgTimeSec}s` : '—'}</span>
+                      <button onClick={() => p.onAddMoveToRepertoire(cursorFen, mv)} className="ui-btn active-green px-2 py-0.5 text-[8.5px]">+ REP</button>
+                    </div>
+                  );
+                })
+              )}
+            </div>
+          </motion.div>
+        </motion.div>
+      )}
+    </AnimatePresence>
+  );
+}
+
+export function StockfishModal(p: {
+  open: boolean;
+  snapshot: StockfishEvalSnapshot;
+  workerUrl: string;
+  targetDepth: number;
+  onChangeWorkerUrl: (url: string) => void;
+  onChangeDepth: (d: number) => void;
+  onAnalyze: () => void;
+  onStop: () => void;
+  onPlayUciMove: (uci: string) => void;
+  onClose: () => void;
+}) {
+  return (
+    <AnimatePresence>
+      {p.open && (
+        <motion.div role="dialog" aria-modal="true" aria-label="Stockfish WASM Engine" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 p-4 backdrop-blur-sm" onClick={p.onClose}>
+          <motion.div initial={{ scale: 0.96, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.97, opacity: 0 }} className="surface-card flex max-h-[84vh] w-full max-w-2xl flex-col gap-3 rounded-2xl p-4 shadow-2xl overflow-hidden" onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-center justify-between border-b pb-2.5" style={{ borderColor: 'var(--panel-border)' }}>
+              <div>
+                <div className="font-mono-num text-[8.5px] font-bold uppercase tracking-[0.2em]" style={{ color: 'var(--accent)' }}>
+                  OPTIONAL LOCAL UCI WEB WORKER · MULTI-PV 3 · $0 OFFLINE
+                </div>
+                <h2 className="font-editorial italic text-[22px] leading-tight">Stockfish WASM Engine</h2>
+              </div>
+              <button onClick={p.onClose} className="ui-btn p-1.5" aria-label="Close"><X className="w-4 h-4" /></button>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-1.5 font-mono-num text-[9.5px]">
+              <input
+                value={p.workerUrl}
+                onChange={(e) => p.onChangeWorkerUrl(e.target.value)}
+                placeholder="/stockfish/stockfish.js"
+                className="flex-1 rounded border bg-transparent px-2.5 py-1.5 outline-none"
+                style={{ borderColor: 'var(--panel-border)' }}
+              />
+              <select value={p.targetDepth} onChange={(e) => p.onChangeDepth(Number(e.target.value))} className="ui-select">
+                {[12, 16, 18, 20, 22].map((d) => <option key={d} value={d}>Depth {d}</option>)}
+              </select>
+              {p.snapshot.status === 'analyzing' ? (
+                <button onClick={p.onStop} className="ui-btn active-red"><Square className="w-3 h-3" />STOP</button>
+              ) : (
+                <button onClick={p.onAnalyze} className="ui-btn active-gold"><Cpu className="w-3 h-3" />ANALYZE</button>
+              )}
+            </div>
+
+            <div className="rounded-xl border px-3 py-2 font-mono-num text-[9.5px] flex items-center justify-between" style={{ borderColor: 'var(--panel-border)', background: 'var(--btn-bg)' }}>
+              <span>
+                STATUS: <strong style={{ color: p.snapshot.status === 'unavailable' ? 'var(--diff-yours)' : p.snapshot.status === 'analyzing' ? 'var(--accent)' : 'var(--diff-best)' }}>{p.snapshot.status.toUpperCase()}</strong> · {p.snapshot.sourceLabel}
+              </span>
+              <span>Depth {p.snapshot.depth}</span>
+            </div>
+
+            {p.snapshot.error && (
+              <div className="rounded-xl border p-3 font-mono-num text-[9.5px] leading-relaxed" style={{ borderColor: 'var(--gm-gold)', background: 'var(--gm-gold-soft)' }}>
+                <strong>{p.snapshot.error}</strong>
+                <div className="mt-1 opacity-80">
+                  To enable deep Stockfish WASM locally, place <code>stockfish.js</code> + <code>stockfish.wasm</code> inside <code>public/stockfish/</code> and click <strong>ANALYZE</strong>. Otherwise the studio seamlessly stays on its zero-latency built-in Alpha-Beta engine.
+                </div>
+              </div>
+            )}
+
+            <div className="flex flex-col gap-1.5 overflow-y-auto max-h-60">
+              {p.snapshot.lines.map((ln) => {
+                const scoreTxt = ln.scoreMate !== null ? `${ln.scoreMate > 0 ? '+' : ''}M${ln.scoreMate}` : `${((ln.scoreCp ?? 0) / 100).toFixed(2)}`;
+                return (
+                  <div key={ln.multipv} className="flex items-center justify-between gap-2 rounded-xl border px-3 py-2 font-mono-num text-[10px]" style={{ borderColor: 'var(--panel-border)', background: 'var(--btn-bg)' }}>
+                    <div className="min-w-0 flex-1">
+                      <span className="mr-2 font-bold" style={{ color: 'var(--accent)' }}>#{ln.multipv} ({scoreTxt})</span>
+                      <span className="opacity-85">{ln.pvSan.join(' ') || ln.pvUci.slice(0, 6).join(' ')}</span>
+                    </div>
+                    {ln.pvUci[0] && (
+                      <button onClick={() => { p.onPlayUciMove(ln.pvUci[0]); p.onClose(); }} className="ui-btn active-blue px-2 py-0.5 text-[8.5px]">PLAY</button>
+                    )}
+                  </div>
+                );
+              })}
             </div>
           </motion.div>
         </motion.div>

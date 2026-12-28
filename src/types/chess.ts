@@ -560,6 +560,54 @@ export interface CrossTransposition {
   }>;
 }
 
+export interface BatchTurningPoint {
+  id: string;
+  gameIndex: number;
+  gameTitle: string;
+  ply: number;
+  side: Color;
+  fen: string;
+  transpKey: string;
+  playedSan: string;
+  bestSan: string;
+  bestSanDE: string;
+  epLoss: number;
+  cpLoss: number;
+  clkSec: number | null;
+  timeSpentSec: number | null;
+  motif: string;
+}
+
+export interface ClockBucketStat {
+  id: 'fast' | 'normal' | 'deep';
+  label: string;
+  moves: number;
+  avgCpLoss: number;
+  blunders: number;
+  blunderRate: number;
+}
+
+export interface CriticalBlitzMoment {
+  gameTitle: string;
+  ply: number;
+  san: string;
+  bestSan: string;
+  timeSpentSec: number;
+  epLoss: number;
+  cpLoss: number;
+  motif: string;
+}
+
+export interface TiltSummary {
+  datedGames: number;
+  afterWinAcpl: number | null;
+  afterDrawAcpl: number | null;
+  afterLossAcpl: number | null;
+  afterLossGames: number;
+  tiltSpikeCp: number;
+  flagged: boolean;
+}
+
 export interface BatchGameFinding {
   gameIndex: number;
   title: string;
@@ -589,7 +637,58 @@ export interface BatchAutopsyReport {
   phaseTotals: { opening: number; middlegame: number; endgame: number };
   colorWeakTotals: { dark: number; light: number };
   timeTroubleBlunders: number;
+  turningPoints?: BatchTurningPoint[];
+  clockBuckets?: ClockBucketStat[];
+  criticalBlitz?: CriticalBlitzMoment[];
+  tilt?: TiltSummary;
   games: BatchGameFinding[];
+}
+
+export interface ExplorerMoveStat {
+  sanEN: string;
+  sanDE: string;
+  nextFen: string;
+  games: number;
+  wins: number;
+  draws: number;
+  losses: number;
+  scorePct: number;
+  avgTimeSec: number | null;
+  lastDate: string;
+  sampleGameTitle: string;
+}
+
+export interface ExplorerPositionStats {
+  fen: string;
+  normKey: string;
+  totalGames: number;
+  wins: number;
+  draws: number;
+  losses: number;
+  moves: ExplorerMoveStat[];
+}
+
+export type StockfishStatus = 'idle' | 'loading' | 'ready' | 'analyzing' | 'unavailable';
+
+export interface StockfishPvLine {
+  multipv: number;
+  depth: number;
+  scoreCp: number | null;
+  scoreMate: number | null;
+  pvUci: string[];
+  pvSan: string[];
+  nps: number;
+  nodes: number;
+}
+
+export interface StockfishEvalSnapshot {
+  fen: string;
+  status: StockfishStatus;
+  depth: number;
+  lines: StockfishPvLine[];
+  bestMoveUci: string | null;
+  sourceLabel: string;
+  error: string | null;
 }
 
 export interface LessonKeyframe {

@@ -3,7 +3,7 @@
 import React, { useEffect, useRef } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
-  Activity, BookOpen, Brain, Columns2, Compass, Copy, Database, Download, Edit3, Eye,
+  Activity, BookOpen, Brain, Columns2, Compass, Copy, Cpu, Database, Download, Edit3, Eye,
   FileText, Film, FlaskConical, FolderKanban, GitBranch, GitMerge, Image as ImageIcon, Layers, LayoutGrid,
   ListChecks, PenTool, Printer, Search, Share2, ShieldAlert, SlidersHorizontal,
   Square, SunMoon, Target, Upload, Video
@@ -62,6 +62,8 @@ export interface StudioHeaderProps {
   onOpenBatchAutopsy: () => void;
   onOpenPatternExplorer: () => void;
   onOpenLessonRecorder: () => void;
+  onOpenOpeningExplorer: () => void;
+  onOpenStockfish: () => void;
   onSetDepth: (d: number) => void;
   onSetBreadth: (b: number) => void;
   onSetAnimSpeed: (s: number) => void;
@@ -167,7 +169,9 @@ export function StudioHeader(p: StudioHeaderProps) {
                   {p.dueCardsCount > 0 && <span className="rounded-full bg-amber-500 px-1.5 text-[8.5px] font-bold text-zinc-950">{p.dueCardsCount}</span>}
                 </button>
                 <button className="ui-btn justify-start border-none" onClick={() => { p.onToggleLab(false); p.onOpenBatchAutopsy(); }}><Activity className="w-3.5 h-3.5" />Batch PGN Autopsy</button>
+                <button className="ui-btn justify-start border-none" onClick={() => { p.onToggleLab(false); p.onOpenOpeningExplorer(); }}><Database className="w-3.5 h-3.5" />Personal Explorer</button>
                 <button className="ui-btn justify-start border-none" onClick={() => { p.onToggleLab(false); p.onOpenPatternExplorer(); }}><Layers className="w-3.5 h-3.5" />Pattern Explorer</button>
+                <button className="ui-btn justify-start border-none" onClick={() => { p.onToggleLab(false); p.onOpenStockfish(); }}><Cpu className="w-3.5 h-3.5" />Stockfish WASM</button>
                 <button className="ui-btn justify-start border-none" onClick={() => { p.onToggleLab(false); p.onOpenLessonRecorder(); }}><Video className="w-3.5 h-3.5" />Lesson Recorder</button>
               </motion.div>
             )}
