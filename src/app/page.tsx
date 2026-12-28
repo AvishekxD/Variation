@@ -1,5 +1,5 @@
-import ChronosStudio from '@/components/studio/ChronosStudio';
+import LandingPage from '@/components/landing/LandingPage';
 
 export default function HomePage() {
-  return <ChronosStudio />;
+  return <LandingPage />;
 }
