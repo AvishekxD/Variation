@@ -101,13 +101,14 @@ export function SiteShell({ activeNav, children }: SiteShellProps) {
               <Link href="/legends" className="w-fit opacity-80 hover:opacity-100">Legends &amp; Strategies</Link>
               <Link href="/classics" className="w-fit opacity-80 hover:opacity-100">18 GM Classics</Link>
               <Link href="/structures" className="w-fit opacity-80 hover:opacity-100">Pawn Structures</Link>
+              <Link href="/guides" className="w-fit opacity-80 hover:opacity-100">Study Guides</Link>
             </div>
             <div className="flex flex-col gap-2 text-[13px]">
-              <div className="font-mono-num text-[9.5px] font-bold uppercase tracking-[0.16em]" style={{ color: 'var(--ink)' }}>Studio</div>
+              <div className="font-mono-num text-[9.5px] font-bold uppercase tracking-[0.16em]" style={{ color: 'var(--ink)' }}>Resources</div>
               <Link href="/studio" className="w-fit opacity-80 hover:opacity-100">Open Studio</Link>
-              <Link href="/studio?lab=explorer" className="w-fit opacity-80 hover:opacity-100">Personal Explorer</Link>
-              <Link href="/studio?lab=dossier" className="w-fit opacity-80 hover:opacity-100">Opponent Dossier</Link>
-              <Link href="/studio?lab=audit" className="w-fit opacity-80 hover:opacity-100">Repertoire Audit</Link>
+              <Link href="/shortcuts" className="w-fit opacity-80 hover:opacity-100">Shortcuts &amp; Docs</Link>
+              <Link href="/changelog" className="w-fit opacity-80 hover:opacity-100">Changelog</Link>
+              <Link href="/privacy" className="w-fit opacity-80 hover:opacity-100">Privacy Guarantee</Link>
             </div>
             <div className="flex flex-col gap-2.5 text-[13px]">
               <div className="font-mono-num text-[9.5px] font-bold uppercase tracking-[0.16em]" style={{ color: 'var(--ink)' }}>Theme</div>

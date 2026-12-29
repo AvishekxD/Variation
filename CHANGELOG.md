@@ -2,6 +2,13 @@
 
 Step-by-step release history from initial prototype (`v0.1.0`) to **Variation (Plygraph)** — a local-first solo chess mastery & decision tree studio.
 
+## [1.6.0] — 2026-12-29 — Tier 2 Content & Trust Pages
+- Added **`/guides`** featuring 4 actionable chess training systems (*Kotov Calculation Method*, *Real Game Autopsy*, *FSRS Spaced Repetition*, *Opponent Scouting*) with direct `/studio?lab=...` launchers.
+- Added **`/shortcuts`** Studio Manual covering all keyboard hotkeys, supported PGN tags (`RAV`, `NAGs`, `[%clk]`, `[%eval]`, `[%cal]`, `[%csl]`), optional Stockfish WASM setup, and IndexedDB backup workflow.
+- Added **`/changelog`** styled release timeline (`v1.5.0` → `v1.0.0`).
+- Added **`/privacy`** local-first IndexedDB privacy guarantee (`$0` telemetry, zero ads, optional read-only public API imports).
+- Linked all Tier 2 pages from both `SiteShell` and `LandingPage` footers.
+
 ## [1.5.0] — 2026-12-29 — Tier 1 Content Pages & Studio Deep-Links
 - Added shared editorial shell (`src/components/site/SiteShell.tsx`) with Day (pure white `#FFFFFF` + `#047857` green) / Dark theme toggle, scroll progress bar, and navigation across all routes.
 - Added **`/legends`** and pre-rendered **`/legends/[slug]`** dossiers (`tal`, `carlsen`, `fischer`) in `src/data/legends.ts` with 6-dimension style profiles, decision rules, signature structures, and linked theater studies.

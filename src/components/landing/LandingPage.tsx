@@ -1890,17 +1890,18 @@ export default function LandingPage() {
               </div>
 
               {/* Preferences & Trust */}
-              <div className="flex flex-col gap-3 text-[13px]">
+              <div className="flex flex-col gap-2.5 text-[13px]">
                 <div className="font-mono-num text-[9.5px] font-bold uppercase tracking-[0.16em]" style={{ color: 'var(--ink)' }}>
-                  Workspace
+                  Resources
                 </div>
-                <p className="text-[12.5px] leading-relaxed" style={{ color: 'var(--ink-muted)' }}>
-                  Next.js 15 · React 19 · Strict TypeScript · Canvas2D · Framer Motion · IndexedDB v2
-                </p>
+                <Link href="/guides" className="w-fit transition-opacity hover:opacity-100 opacity-75">Study Guides</Link>
+                <Link href="/shortcuts" className="w-fit transition-opacity hover:opacity-100 opacity-75">Shortcuts &amp; Docs</Link>
+                <Link href="/changelog" className="w-fit transition-opacity hover:opacity-100 opacity-75">Changelog</Link>
+                <Link href="/privacy" className="w-fit transition-opacity hover:opacity-100 opacity-75">Privacy Guarantee</Link>
                 <motion.button
                   whileTap={{ scale: 0.95 }}
                   onClick={() => setIsDark((v) => !v)}
-                  className="inline-flex w-fit items-center gap-2 rounded-lg border px-3 py-1.5 text-[12px] font-medium cursor-pointer"
+                  className="mt-1 inline-flex w-fit items-center gap-2 rounded-lg border px-3 py-1.5 text-[12px] font-medium cursor-pointer"
                   style={{ borderColor: 'var(--panel-border)', background: 'var(--panel-bg)', color: 'var(--ink)' }}
                 >
                   {isDark ? <Sun className="h-3.5 w-3.5" /> : <Moon className="h-3.5 w-3.5" />}
