@@ -102,6 +102,9 @@ export function SiteShell({ activeNav, children }: SiteShellProps) {
               <Link href="/classics" className="w-fit opacity-80 hover:opacity-100">18 GM Classics</Link>
               <Link href="/structures" className="w-fit opacity-80 hover:opacity-100">Pawn Structures</Link>
               <Link href="/guides" className="w-fit opacity-80 hover:opacity-100">Study Guides</Link>
+              <Link href="/tools/fen-viewer" className="w-fit opacity-80 hover:opacity-100">FEN Viewer</Link>
+              <Link href="/tools/pgn-checker" className="w-fit opacity-80 hover:opacity-100">PGN Checker</Link>
+              <Link href="/tools/opponent-scout" className="w-fit opacity-80 hover:opacity-100">Opponent Scout</Link>
             </div>
             <div className="flex flex-col gap-2 text-[13px]">
               <div className="font-mono-num text-[9.5px] font-bold uppercase tracking-[0.16em]" style={{ color: 'var(--ink)' }}>Resources</div>

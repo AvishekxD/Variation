@@ -352,6 +352,17 @@ function ChronosStudioInner() {
         const gmId = sp.get('gm');
         const mindId = sp.get('mind');
         const labKey = sp.get('lab');
+        const fenParam = sp.get('fen');
+        if (fenParam) {
+          const st = parseFEN(fenParam);
+          setBaseState(cloneState(st));
+          setGameState(st);
+          setHistory([]);
+          setUseImageTree(false);
+          setActiveGm(null);
+          setStudyTitle('Imported Position');
+          notify('LOADED POSITION FROM URL');
+        }
         if (gmId) {
           const found = GM_THEATER_GAMES.find((g) => g.id === gmId);
           if (found) {

@@ -1895,6 +1895,9 @@ export default function LandingPage() {
                   Resources
                 </div>
                 <Link href="/guides" className="w-fit transition-opacity hover:opacity-100 opacity-75">Study Guides</Link>
+                <Link href="/tools/fen-viewer" className="w-fit transition-opacity hover:opacity-100 opacity-75">FEN Viewer</Link>
+                <Link href="/tools/pgn-checker" className="w-fit transition-opacity hover:opacity-100 opacity-75">PGN Checker</Link>
+                <Link href="/tools/opponent-scout" className="w-fit transition-opacity hover:opacity-100 opacity-75">Opponent Scout</Link>
                 <Link href="/shortcuts" className="w-fit transition-opacity hover:opacity-100 opacity-75">Shortcuts &amp; Docs</Link>
                 <Link href="/changelog" className="w-fit transition-opacity hover:opacity-100 opacity-75">Changelog</Link>
                 <Link href="/privacy" className="w-fit transition-opacity hover:opacity-100 opacity-75">Privacy Guarantee</Link>

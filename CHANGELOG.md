@@ -2,6 +2,13 @@
 
 Step-by-step release history from initial prototype (`v0.1.0`) to **Variation (Plygraph)** — a local-first solo chess mastery & decision tree studio.
 
+## [1.7.0] — 2026-12-29 — Tier 3 Viral Micro-Tools & `?fen=` Deep-Link
+- Added **`/tools/fen-viewer`**: paste any FEN to render a crisp vector diagram, classify its pawn structure, flip, export SVG or 1024px PNG, and jump directly into `/studio?fen=...`.
+- Added **`/tools/pgn-checker`**: inspect single or multi-game PGNs for headers, node/variation counts, `[%clk]` timestamps, and mainline preview with direct launch to `/studio?lab=pgn`.
+- Added **`/tools/opponent-scout`**: standalone Lichess & Chess.com public player scout generating W/D/L %, Primary Target weakness, time-trouble rate, and 1-page printable A4 `.HTML` prep sheets.
+- Added **`?fen=`** query deep-linking inside `/studio` alongside `?gm=`, `?mind=`, and `?lab=`.
+- Linked all 3 tools from `SiteShell` and `LandingPage` footers (`19/19` static export pages).
+
 ## [1.6.0] — 2026-12-29 — Tier 2 Content & Trust Pages
 - Added **`/guides`** featuring 4 actionable chess training systems (*Kotov Calculation Method*, *Real Game Autopsy*, *FSRS Spaced Repetition*, *Opponent Scouting*) with direct `/studio?lab=...` launchers.
 - Added **`/shortcuts`** Studio Manual covering all keyboard hotkeys, supported PGN tags (`RAV`, `NAGs`, `[%clk]`, `[%eval]`, `[%cal]`, `[%csl]`), optional Stockfish WASM setup, and IndexedDB backup workflow.
