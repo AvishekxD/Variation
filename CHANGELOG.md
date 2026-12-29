@@ -2,6 +2,13 @@
 
 Step-by-step release history from initial prototype (`v0.1.0`) to **Variation (Plygraph)** — a local-first solo chess mastery & decision tree studio.
 
+## [1.5.0] — 2026-12-29 — Tier 1 Content Pages & Studio Deep-Links
+- Added shared editorial shell (`src/components/site/SiteShell.tsx`) with Day (pure white `#FFFFFF` + `#047857` green) / Dark theme toggle, scroll progress bar, and navigation across all routes.
+- Added **`/legends`** and pre-rendered **`/legends/[slug]`** dossiers (`tal`, `carlsen`, `fischer`) in `src/data/legends.ts` with 6-dimension style profiles, decision rules, signature structures, and linked theater studies.
+- Added **`/classics`** exposing all **18 verified Grandmaster studies** with theme filtering and search.
+- Added **`/structures`** exposing all **13 Pawn Structure & Endgame Blueprints** with custom pawn-skeleton SVGs, White/Black plans, key breaks, and linked GM studies.
+- Added static-safe query deep-linking in `/studio` (`?gm=`, `?mind=`, `?lab=`) and linked Tier 1 routes from `/`.
+
 ## [1.4.0] — 2026-12-28 — Phase 3: Pro Hub, Curated Packs & Coach Hub (Local-First)
 - **Curated Opening, Endgame & Motif Packs (`src/data/curatedPacks.ts`)**: 4 verified one-click packs (*Italian Game — Classical Core*, *Sicilian Najdorf — Survival Kit*, *Lucena & Philidor Endgame Toolkit*, *Signature Attacking Motifs*) installable directly into IndexedDB Repertoire & FSRS.
 - **Pro & Coach Engine Helpers (`src/engine/coachTools.ts`)**: Full versioned IndexedDB workspace snapshot backup/restore (`variation-backup` v1), pack installer, normalized SAN quiz grader, and sample academy dashboard data.

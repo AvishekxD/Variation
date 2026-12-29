@@ -346,6 +346,50 @@ function ChronosStudioInner() {
           notify('HYDRATED SHARED CHALK-TALK LINK');
         }
       } catch { /* ignore invalid hash */ }
+    } else if (typeof window !== 'undefined' && window.location.search) {
+      try {
+        const sp = new URLSearchParams(window.location.search);
+        const gmId = sp.get('gm');
+        const mindId = sp.get('mind');
+        const labKey = sp.get('lab');
+        if (gmId) {
+          const found = GM_THEATER_GAMES.find((g) => g.id === gmId);
+          if (found) {
+            const st = parseFEN(found.startFen);
+            setBaseState(cloneState(st));
+            setGameState(st);
+            setHistory([]);
+            setUseImageTree(false);
+            setActiveGm(found);
+            setGmPly(0);
+            setGmPlaying(false);
+            setGmSolvedPly(null);
+            setGmFeedback('');
+            setStudyTitle(found.title);
+            setBoardMarks([]);
+            setTreeMarks([]);
+            notify(`LOADED: ${found.title.toUpperCase()}`);
+          }
+        }
+        if (mindId && BOT_PROFILES.some((b) => b.id === mindId)) {
+          setBotId(mindId);
+          setUseImageTree(false);
+          notify(`MIND: ${getBotProfile(mindId).label.toUpperCase()}`);
+        }
+        if (labKey === 'explorer') setShowOpeningExplorer(true);
+        else if (labKey === 'autopsy') setShowBatchAutopsy(true);
+        else if (labKey === 'dossier') setShowDossier(true);
+        else if (labKey === 'rep') setShowRepertoire(true);
+        else if (labKey === 'pgn') setShowPgnStudio(true);
+        else if (labKey === 'calc') setShowCalcTrainer(true);
+        else if (labKey === 'pattern') setShowPatternExplorer(true);
+        else if (labKey === 'audit') setShowRepAudit(true);
+        else if (labKey === 'practicality') setShowPracticality(true);
+        else if (labKey === 'fetch') setShowGameFetcher(true);
+        else if (labKey === 'pro') setShowProHub(true);
+        else if (labKey === 'coach') setShowCoachHub(true);
+        else if (labKey === 'stockfish') setShowStockfish(true);
+      } catch { /* ignore malformed query */ }
     }
   }, [notify]);
 

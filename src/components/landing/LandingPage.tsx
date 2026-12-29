@@ -756,21 +756,33 @@ export default function LandingPage() {
               </span>
             </Link>
 
-            <nav className="hidden items-center gap-8 text-[13px] font-medium md:flex" style={{ color: 'var(--ink-soft)' }}>
+            <nav className="hidden items-center gap-7 text-[13px] font-medium md:flex" style={{ color: 'var(--ink-soft)' }}>
               {[
                 ['Analysis Lab', '#lab'],
-                ['Elo & Legends', '#legends'],
-                ['GM Theater', '#theater'],
+                ['Legends', '/legends'],
+                ['Classics', '/classics'],
+                ['Structures', '/structures'],
                 ['Pricing', '#pricing']
               ].map(([label, href]) => (
-                <a
-                  key={label}
-                  href={href}
-                  className="transition-colors hover:opacity-100 opacity-80"
-                  style={{ color: 'var(--ink-soft)' }}
-                >
-                  {label}
-                </a>
+                href.startsWith('#') ? (
+                  <a
+                    key={label}
+                    href={href}
+                    className="transition-colors hover:opacity-100 opacity-80"
+                    style={{ color: 'var(--ink-soft)' }}
+                  >
+                    {label}
+                  </a>
+                ) : (
+                  <Link
+                    key={label}
+                    href={href}
+                    className="transition-colors hover:opacity-100 opacity-80"
+                    style={{ color: 'var(--ink-soft)' }}
+                  >
+                    {label}
+                  </Link>
+                )
               ))}
             </nav>
 
@@ -1859,8 +1871,9 @@ export default function LandingPage() {
                   Studio
                 </div>
                 <Link href="/studio" className="w-fit transition-opacity hover:opacity-100 opacity-75">Launch Studio</Link>
-                <a href="#legends" className="w-fit transition-opacity hover:opacity-100 opacity-75">2-Way &amp; 3-Way Minds</a>
-                <a href="#theater" className="w-fit transition-opacity hover:opacity-100 opacity-75">GM Execution Theater</a>
+                <Link href="/legends" className="w-fit transition-opacity hover:opacity-100 opacity-75">Legends &amp; Strategies</Link>
+                <Link href="/classics" className="w-fit transition-opacity hover:opacity-100 opacity-75">18 GM Classics</Link>
+                <Link href="/structures" className="w-fit transition-opacity hover:opacity-100 opacity-75">Pawn Structures</Link>
                 <a href="#pricing" className="w-fit transition-opacity hover:opacity-100 opacity-75">Pricing &amp; Roadmap</a>
               </div>
 
